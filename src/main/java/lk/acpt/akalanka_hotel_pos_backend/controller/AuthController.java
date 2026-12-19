@@ -1,0 +1,40 @@
+package lk.acpt.akalanka_hotel_pos_backend.controller;
+
+import jakarta.validation.Valid;
+import lk.acpt.akalanka_hotel_pos_backend.dto.request.ChangePasswordRequest;
+import lk.acpt.akalanka_hotel_pos_backend.dto.request.LoginRequest;
+import lk.acpt.akalanka_hotel_pos_backend.dto.response.LoginResponse;
+import lk.acpt.akalanka_hotel_pos_backend.dto.response.UserResponse;
+import lk.acpt.akalanka_hotel_pos_backend.service.AuthService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/auth")
+@RequiredArgsConstructor
+public class AuthController {
+
+    private final AuthService authService;
+
+    @PostMapping("/login")
+    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
+        return ResponseEntity.ok(authService.login(request));
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<UserResponse> me() {
+        return ResponseEntity.ok(authService.me());
+    }
+
+    @PutMapping("/password")
+    public ResponseEntity<Void> changePassword(@Valid @RequestBody ChangePasswordRequest request) {
+        authService.changePassword(request);
+        return ResponseEntity.noContent().build();
+    }
+}

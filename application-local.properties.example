@@ -1,0 +1,7 @@
+# Copy this file to application-local.properties (git-ignored) and set your local values.
+spring.datasource.username=root
+spring.datasource.password=your-mysql-password
+
+# Base64-encoded secret, at least 32 bytes. Generate one with:
+#   openssl rand -base64 48
+app.jwt.secret=replace-with-a-long-base64-secret
