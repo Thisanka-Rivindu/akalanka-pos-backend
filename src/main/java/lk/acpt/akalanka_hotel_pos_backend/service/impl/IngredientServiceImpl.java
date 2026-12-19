@@ -9,6 +9,7 @@ import lk.acpt.akalanka_hotel_pos_backend.exception.DuplicateResourceException;
 import lk.acpt.akalanka_hotel_pos_backend.exception.ResourceNotFoundException;
 import lk.acpt.akalanka_hotel_pos_backend.mapper.IngredientMapper;
 import lk.acpt.akalanka_hotel_pos_backend.repository.IngredientRepository;
+import lk.acpt.akalanka_hotel_pos_backend.repository.RecipeLineRepository;
 import lk.acpt.akalanka_hotel_pos_backend.repository.StockMovementRepository;
 import lk.acpt.akalanka_hotel_pos_backend.service.IngredientService;
 import lk.acpt.akalanka_hotel_pos_backend.util.MoneyUtil;
@@ -24,6 +25,7 @@ public class IngredientServiceImpl implements IngredientService {
 
     private final IngredientRepository ingredientRepository;
     private final StockMovementRepository stockMovementRepository;
+    private final RecipeLineRepository recipeLineRepository;
     private final IngredientMapper ingredientMapper;
 
     @Override
@@ -58,8 +60,15 @@ public class IngredientServiceImpl implements IngredientService {
             throw duplicateName();
         }
         // Past movements and recipes are stored in the old unit, so switching it would change their meaning.
-        if (request.getUnit() != ingredient.getUnit() && stockMovementRepository.existsByIngredientId(id)) {
-            throw new BadRequestException("The unit can't be changed after stock has been recorded for this ingredient");
+        if (request.getUnit() != ingredient.getUnit()) {
+            if (stockMovementRepository.existsByIngredientId(id)) {
+                throw new BadRequestException(
+                        "The unit can't be changed after stock has been recorded for this ingredient");
+            }
+            if (recipeLineRepository.existsByIngredientId(id)) {
+                throw new BadRequestException(
+                        "The unit can't be changed while this ingredient is used in a recipe");
+            }
         }
         ingredientMapper.update(request, ingredient);
         return ingredientMapper.toResponse(ingredient);

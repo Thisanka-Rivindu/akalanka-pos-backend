@@ -17,6 +17,9 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.validation.method.ParameterErrors;
+import org.springframework.validation.method.ParameterValidationResult;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -45,6 +48,30 @@ public class GlobalExceptionHandler {
                 .forEach(fe -> fieldErrors.add(new FieldErrorDto(fe.getField(), fe.getDefaultMessage())));
         ex.getBindingResult().getGlobalErrors()
                 .forEach(ge -> fieldErrors.add(new FieldErrorDto(ge.getObjectName(), ge.getDefaultMessage())));
+        return build(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Please correct the highlighted fields", req,
+                fieldErrors, List.of());
+    }
+
+    /**
+     * Validation of controller parameters that aren't a single @Valid bean, e.g. a JSON array body
+     * ({@code List<@Valid RecipeLineRequest>}). Field names are indexed, e.g. {@code [1].quantity}.
+     */
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ResponseEntity<ErrorResponse> handleMethodValidation(HandlerMethodValidationException ex,
+                                                                HttpServletRequest req) {
+        List<FieldErrorDto> fieldErrors = new ArrayList<>();
+        for (ParameterValidationResult result : ex.getParameterValidationResults()) {
+            String prefix = result.getContainerIndex() != null ? "[" + result.getContainerIndex() + "]" : "";
+            if (result instanceof ParameterErrors errors) {
+                errors.getFieldErrors().forEach(fe -> fieldErrors.add(
+                        new FieldErrorDto(prefix.isEmpty() ? fe.getField() : prefix + "." + fe.getField(),
+                                fe.getDefaultMessage())));
+            } else {
+                String field = prefix.isEmpty() ? result.getMethodParameter().getParameterName() : prefix;
+                result.getResolvableErrors().forEach(e -> fieldErrors.add(
+                        new FieldErrorDto(field, e.getDefaultMessage())));
+            }
+        }
         return build(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Please correct the highlighted fields", req,
                 fieldErrors, List.of());
     }
